@@ -1,0 +1,7 @@
+numpy
+scipy
+pyproj
+rasterio
+requests
+Pillow
+python-dotenv
