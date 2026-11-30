@@ -19,7 +19,7 @@
    .\.venv\Scripts\python.exe app.py
    ```
 
-4. Paste a decimal latitude and longitude separated by a comma, then select **Analyze**. The initial location is the Дэлгэрмөрөн bend. Processing several dates can take a few minutes.
+4. Paste decimal latitude and longitude separated by a comma, or paste degrees, minutes, and seconds from Google Earth. Then select **Analyze**. The initial location is the Дэлгэрмөрөн bend. Processing several dates can take a few minutes.
 
 ## Аргачлал
 

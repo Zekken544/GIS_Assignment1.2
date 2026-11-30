@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import queue
+import re
 import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
@@ -23,11 +24,29 @@ DEMO_PIN = "49.64254167, 100.12999722"
 MAP_SIZE = 300
 
 
+DMS_ANGLE = r"""(\d{1,3})\s*°\s*(\d{1,2})\s*['′’]\s*(\d{1,2}(?:\.\d+)?)\s*["″”]\s*"""
+DMS_PAIR = re.compile(DMS_ANGLE + r"([NS])\s*,?\s*" + DMS_ANGLE + r"([EW])", re.IGNORECASE)
+
+
+def decimal_degrees(degrees, minutes, seconds, direction):
+    minutes, seconds = int(minutes), float(seconds)
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError("Minutes and seconds must each be less than 60.")
+    value = int(degrees) + minutes / 60 + seconds / 3600
+    return -value if direction.upper() in ("S", "W") else value
+
+
 def read_pin(value):
-    try:
-        latitude, longitude = (float(part.strip()) for part in value.split(","))
-    except ValueError:
-        raise ValueError("Use decimal latitude, longitude. Example: " + DEMO_PIN) from None
+    match = DMS_PAIR.fullmatch(value.strip())
+    if match:
+        parts = match.groups()
+        latitude = decimal_degrees(*parts[:4])
+        longitude = decimal_degrees(*parts[4:])
+    else:
+        try:
+            latitude, longitude = (float(part.strip()) for part in value.split(","))
+        except ValueError:
+            raise ValueError("Enter decimal latitude, longitude or paste a Google Earth coordinate.") from None
     if not (math.isfinite(latitude) and math.isfinite(longitude)):
         raise ValueError("Coordinates must be finite numbers.")
     return Area.from_pin(latitude, longitude)
@@ -60,7 +79,7 @@ class RiverApp:
         self.results = []
         self.maps = []
         self.pin = tk.StringVar(value=DEMO_PIN)
-        self.status = tk.StringVar(value="Enter decimal latitude, longitude near a river.")
+        self.status = tk.StringVar(value="Paste decimal degrees or a Google Earth coordinate near a river.")
         root.title("River Width Explorer")
         root.minsize(1010, 710)
         root.columnconfigure(0, weight=1)
@@ -72,7 +91,7 @@ class RiverApp:
         form = ttk.Frame(controls)
         form.pack(fill="x", pady=(9, 0))
         ttk.Label(form, text="Latitude, longitude").pack(side="left")
-        entry = ttk.Entry(form, textvariable=self.pin, width=33)
+        entry = ttk.Entry(form, textvariable=self.pin, width=44)
         entry.pack(side="left", padx=8)
         entry.bind("<Return>", lambda _: self.run())
         self.button = ttk.Button(form, text="Analyze", command=self.run)
