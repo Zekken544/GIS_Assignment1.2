@@ -4,22 +4,42 @@
 
 ## Windows setup
 
-1. Install Python with Tkinter and run the following in this folder.
+### 1. Install Python
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   Copy-Item .env.example .env
-   ```
+Open PowerShell and run the following. If Python 3.14 with Tkinter is already installed, continue to step 2.
 
-2. For the default public imagery route, leave both .env values blank. To use the Copernicus Process API instead, create an OAuth client and put both values in the local .env file. Git ignores that file. [Copernicus authentication](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Overview/Authentication.html)
-3. Start the app.
+```powershell
+winget install --id Python.Python.3.14 --exact --source winget
+```
 
-   ```powershell
-   .\.venv\Scripts\python.exe app.py
-   ```
+Close and reopen PowerShell after installing Python so the new commands are available.
 
-4. Paste decimal latitude and longitude separated by a comma, or paste degrees, minutes, and seconds from Google Earth. Then select **Analyze**. The initial location is the Дэлгэрмөрөн bend. Processing several dates can take a few minutes.
+### 2. Download and run the app
+
+Paste this into the new PowerShell window. It downloads the project to your Documents folder, installs the Python packages in a virtual environment, and opens the app. Internet access is required for setup and for **Analyze**.
+
+```powershell
+$documents = [Environment]::GetFolderPath('MyDocuments')
+$project = Join-Path $documents 'GIS_Assignment1.2-main'
+if (Test-Path -LiteralPath $project) {
+    throw "Project already exists at $project. Use the existing-folder commands below."
+}
+$zip = Join-Path ([IO.Path]::GetTempPath()) ("GIS_Assignment1.2-" + [guid]::NewGuid() + ".zip")
+Invoke-WebRequest -Uri 'https://github.com/Zekken544/GIS_Assignment1.2/archive/refs/heads/main.zip' -OutFile $zip -ErrorAction Stop
+Expand-Archive -LiteralPath $zip -DestinationPath $documents -ErrorAction Stop
+Set-Location -LiteralPath $project
+python -m venv .venv
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the Python environment.' }
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the Python packages.' }
+.\.venv\Scripts\python.exe app.py
+```
+
+If you already have the project files, open PowerShell in that folder and use the last five lines above. To reopen an installed copy, run `.\.venv\Scripts\python.exe app.py` from its folder.
+
+Paste decimal latitude and longitude separated by a comma, or paste coordinates directly from Google Earth. Click **Analyze**. The default public imagery source works without credentials.
+
+To use the optional Copernicus Process API, copy `.env.example` to `.env` and fill in both OAuth values. Git ignores `.env`. [Copernicus authentication](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Overview/Authentication.html)
 
 ## Аргачлал
 
